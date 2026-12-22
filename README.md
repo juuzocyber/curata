@@ -2,7 +2,37 @@
 
 Curata builds a personal movie and series homepage you can publish through AIOMetadata. Arrange shelves in **Homepage Studio**, preview what will appear and decide how often each group changes.
 
-For example, keep a favorite collection fixed, refresh a science fiction shelf every morning and let another shelf explore a different part of your taste each evening. Curata keeps each shelf’s catalog ID stable as its titles change.
+[Install with Docker](#first-installation) · [Before you start](#before-you-start) · [Your first homepage](#your-first-homepage)
+
+[![Homepage Studio with two rotating shelves, Because You Watched Dune and Something Is Off Here, beside the editable homepage structure](docs/screenshots/homepage-studio.png)](docs/screenshots/homepage-studio.png)
+
+*These screenshots use a fictional profile and sample recommendations.*
+
+## Compare rotations
+
+Preview the next refresh before it goes live. Here, **Because You Watched Dune** becomes **The Case That Never Closed**. The shelf keeps its catalog ID while its name and titles change.
+
+[![Curata compares Arrival, Blade Runner 2049 and Interstellar with Prisoners, Zodiac and Se7en in the next rotation](docs/screenshots/compare-rotations.png)](docs/screenshots/compare-rotations.png)
+
+## Taste Profile
+
+See which titles and genres shape your picks. Answer optional questions to fine-tune your recommendations, with or without a tracker.
+
+[![Taste Profile showing five influential titles, top genres, viewing history and progress through the optional questions](docs/screenshots/taste-profile.png)](docs/screenshots/taste-profile.png)
+
+## Custom shelf mix
+
+Choose genres for some shelves and leave the rest to Curata. In this group, three shelves are reserved for crime movies, mystery series and science fiction. The fourth is a surprise.
+
+[![Custom shelf mix with movie and series choices, three assigned genres and one Surprise me shelf](docs/screenshots/shelf-mix.png)](docs/screenshots/shelf-mix.png)
+
+## Title details and feedback
+
+Open a title to see why Curata picked it. Here, *Arrival* and *Dune* share a director. Choose **More like this** to guide future picks or **Doesn’t belong here** to adjust just this shelf.
+
+<p align="center">
+  <a href="docs/screenshots/title-details.png"><img src="docs/screenshots/title-details.png" width="655" alt="Arrival title details showing the connection to Dune through director Denis Villeneuve and five feedback options"></a>
+</p>
 
 ## Before you start
 
