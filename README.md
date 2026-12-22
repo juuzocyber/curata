@@ -1,12 +1,14 @@
 # Curata
 
-Curata builds a personal movie and series homepage you can publish through AIOMetadata. Arrange shelves in **Homepage Studio**, preview what will appear and decide how often each group changes.
+Curata works with AIOMetadata to give you a personalized, Netflix-style home screen in Odin. It uses your watch history to recommend movies and TV shows. You choose which shelves appear, how they’re arranged and how often they refresh.
+
+For example, you can keep **Family Favorites** just as it is, refresh **Because You Watched Dune** every day and get a new lineup of **Crime Thrillers** every week. Preview everything in **Homepage Studio** before you publish it to Odin.
 
 [Before you start](#before-you-start) · [Install with Docker](#first-installation) · [Screenshots](#homepage-studio) · [Your first homepage](#your-first-homepage)
 
 ## Before you start
 
-- **One owner per instance.** Keep the dashboard private. This beta builds from source on Linux with Docker Engine 28+ and Docker Compose v2 with `--wait`. The package targets AMD64 and ARM64.
+- **One owner per instance.** Keep the dashboard private. This beta builds from source on Linux with Docker Engine 28+ and Docker Compose v2 with `--wait`. Docker installs on AMD64 and ARM64 are still unverified.
 - **For new recommendations**, bring a [TMDB credential](https://developer.themoviedb.org/docs/authentication-application). You can explore the editor without one. A fresh installation has no shared catalog.
 - **For personalization**, optionally take the Taste Profile quiz or connect Trakt, MDBList, PublicMetaDB or SIMKL. Standard Discovery runs locally without an AI subscription.
 - **For publishing**, you need a separate AIOMetadata installation you control. Editing and previewing work without it.
