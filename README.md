@@ -2,7 +2,36 @@
 
 Curata builds a personal movie and series homepage you can publish through AIOMetadata. Arrange shelves in **Homepage Studio**, preview what will appear and decide how often each group changes.
 
-[Install with Docker](#first-installation) · [Before you start](#before-you-start) · [Your first homepage](#your-first-homepage)
+[Before you start](#before-you-start) · [Install with Docker](#first-installation) · [Screenshots](#homepage-studio) · [Your first homepage](#your-first-homepage)
+
+## Before you start
+
+- **One owner per instance.** Keep the dashboard private. This beta builds from source on Linux with Docker Engine 28+ and Docker Compose v2 with `--wait`. The package targets AMD64 and ARM64.
+- **For new recommendations**, bring a [TMDB credential](https://developer.themoviedb.org/docs/authentication-application). You can explore the editor without one. A fresh installation has no shared catalog.
+- **For personalization**, optionally take the Taste Profile quiz or connect Trakt, MDBList, PublicMetaDB or SIMKL. Standard Discovery runs locally without an AI subscription.
+- **For publishing**, you need a separate AIOMetadata installation you control. Editing and previewing work without it.
+
+## First installation
+
+Download and extract the source for this release. Open a terminal at the root of that clean copy, alongside `Dockerfile.dashboard`. The build downloads the pinned base image and Python dependencies. Compose uses the resulting local image.
+
+```sh
+docker build -f Dockerfile.dashboard -t curata:0.14.9-rc.1 .
+```
+
+After a successful build, create a **new** sibling directory for this instance. If you already run Curata, use the [upgrade instructions](deploy/README.md#upgrades-recovery-and-rollback).
+
+```sh
+mkdir -m 700 ../curata-stack &&
+cp deploy/compose.yaml ../curata-stack/compose.yaml &&
+cd ../curata-stack &&
+docker compose up -d --wait &&
+docker compose exec curata python -m dashboard.account setup-code --data-dir /data
+```
+
+Open [Curata](http://127.0.0.1:8765/) on the Docker host. Enter the one-time code within 15 minutes, choose your username and set a password of 12–256 characters. If the server is remote, use the [SSH tunnel instructions](deploy/README.md#first-start). Keep the code private.
+
+## Homepage Studio
 
 [![Homepage Studio with two rotating shelves, Because You Watched Dune and Something Is Off Here, beside the editable homepage structure](docs/screenshots/homepage-studio.png)](docs/screenshots/homepage-studio.png)
 
@@ -33,33 +62,6 @@ Open a title to see why Curata picked it. Here, *Arrival* and *Dune* share a dir
 <p align="center">
   <a href="docs/screenshots/title-details.png"><img src="docs/screenshots/title-details.png" width="655" alt="Arrival title details showing the connection to Dune through director Denis Villeneuve and five feedback options"></a>
 </p>
-
-## Before you start
-
-- **One owner per instance.** Keep the dashboard private. This beta builds from source on Linux with Docker Engine 28+ and Docker Compose v2 with `--wait`. The package targets AMD64 and ARM64.
-- **For new recommendations**, bring a [TMDB credential](https://developer.themoviedb.org/docs/authentication-application). You can explore the editor without one. A fresh installation has no shared catalog.
-- **For personalization**, optionally take the Taste Profile quiz or connect Trakt, MDBList, PublicMetaDB or SIMKL. Standard Discovery runs locally without an AI subscription.
-- **For publishing**, you need a separate AIOMetadata installation you control. Editing and previewing work without it.
-
-## First installation
-
-Download and extract the source for this release. Open a terminal at the root of that clean copy, alongside `Dockerfile.dashboard`. The build downloads the pinned base image and Python dependencies. Compose uses the resulting local image.
-
-```sh
-docker build -f Dockerfile.dashboard -t curata:0.14.9-rc.1 .
-```
-
-After a successful build, create a **new** sibling directory for this instance. If you already run Curata, use the [upgrade instructions](deploy/README.md#upgrades-recovery-and-rollback).
-
-```sh
-mkdir -m 700 ../curata-stack &&
-cp deploy/compose.yaml ../curata-stack/compose.yaml &&
-cd ../curata-stack &&
-docker compose up -d --wait &&
-docker compose exec curata python -m dashboard.account setup-code --data-dir /data
-```
-
-Open [Curata](http://127.0.0.1:8765/) on the Docker host. Enter the one-time code within 15 minutes, choose your username and set a password of 12–256 characters. If the server is remote, use the [SSH tunnel instructions](deploy/README.md#first-start). Keep the code private.
 
 ## Your first homepage
 
