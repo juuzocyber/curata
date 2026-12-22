@@ -1,0 +1,74 @@
+/* Scene controls are shared by setup and the Studio rotation editor. */
+.example-scenes { display: grid; }
+.example-scene {
+  grid-area: 1 / 1; min-width: 0; visibility: visible; opacity: 1;
+  transition: opacity .24s ease, visibility 0s;
+}
+.example-scene[aria-hidden="true"] {
+  visibility: hidden; opacity: 0; pointer-events: none;
+  transition: opacity .24s ease, visibility 0s .24s;
+}
+.example-rotation-status {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 6px;
+  border: 1px solid var(--line-soft); border-radius: 5px; background: var(--surface);
+  color: var(--secondary); line-height: 1; font-size: 10px; font-weight: 580;
+}
+.example-refresh { display: inline-flex; }
+.example-controls, .example-controls [role="group"] { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.example-controls { justify-content: space-between; gap: 7px; margin-top: 12px; }
+.example-controls button {
+  border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--secondary);
+  padding: 3px 8px; min-height: 31px; font-size: 12px;
+}
+.example-controls button[aria-pressed="true"], .example-controls button:hover {
+  border-color: var(--line); background: var(--selected); color: var(--text);
+}
+.example-controls .example-play { padding-inline: 7px; text-decoration: underline; text-underline-offset: 3px; }
+.setup-example { flex: 1 1 0; min-width: 0; margin: 0; }
+.setup-example .example-label { display: block; text-transform: uppercase; }
+.setup-example h2 {
+  margin: 11px 0 8px; font-size: clamp(23px, 2.1vw, 29px);
+  letter-spacing: -.035em; line-height: 1.16; font-weight: 610; text-wrap: balance;
+}
+.setup-example p { font-size: 13px; color: var(--secondary); line-height: 1.55; }
+.setup-example .example-scenes { margin-top: 20px; }
+.setup-example .example-scene { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 18px; }
+.setup-example .example-shelf { min-width: 0; margin: 0; }
+.setup-example .example-shelf h3 { font-size: 14px; font-weight: 600; margin: 0 0 9px; letter-spacing: -.018em; }
+.setup-example .example-posters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 0; margin: 0; list-style: none; }
+.setup-example .example-poster :is(img, .sample-cover), .example-spotlight :is(img, .sample-cover), .example-placeholder {
+  width: 100%; height: auto; aspect-ratio: 2 / 3; display: block; object-fit: cover;
+  border-radius: 8px; outline: 1px solid var(--line); outline-offset: -1px;
+}
+.example-spotlight, .example-await {
+  display: flex; align-items: center; gap: 17px; padding: 14px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--panel);
+}
+.example-spotlight > :first-child { width: 26%; flex-shrink: 0; }
+.example-spotlight h3 { margin-block: 4px; font-size: 22px; font-weight: 600; }
+.example-spotlight p { margin-top: 6px; }
+.example-placeholder { display: grid; place-items: center; background: var(--surface); color: var(--muted); }
+.example-await { color: var(--secondary); }
+.setup-example .example-controls { margin-top: 19px; }
+.setup-example .example-controls [role="group"] { background: var(--panel); border-radius: 8px; padding: 4px; }
+.setup-example .example-controls button { padding-inline: 10px; font-weight: 530; border: 0; }
+.setup-example .example-controls [aria-pressed="true"] { background: var(--bg); box-shadow: 0 1px 4px #0003; }
+@media (min-width: 861px) and (max-height: 850px) {
+  .setup-example h2 { margin: 8px 0 6px; }
+  .setup-example .example-scenes { margin-top: 13px; max-width: 422px; }
+  .setup-example .example-scene { gap: 13px; }
+  .setup-example .example-controls { max-width: 422px; margin-top: 12px; }
+}
+@media (max-width: 860px), (pointer: coarse) {
+  .example-controls button { min-height: 44px; }
+}
+@media (max-width: 540px) {
+  .setup-example .example-posters { gap: 8px; }
+  .setup-example .example-controls button { padding-inline: 7px; }
+  .example-spotlight { gap: 10px; padding: 10px; }
+  .example-spotlight h3 { font-size: 17px; }
+  .example-spotlight p { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .example-scene, .example-scene[aria-hidden="true"] { transition: none; }
+}

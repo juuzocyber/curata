@@ -1,0 +1,29 @@
+# Curata release image (Linux ARM64 and AMD64). Multi-arch base pinned by digest; hashed binary wheels only.
+FROM python:3.12.16-slim-bookworm@sha256:632b142d1919e68b62ff253ce73cec78dc0ea7ae7809f096f50e36311ac3d0b2
+ARG CURATA_RELEASE=0.14.9-rc.1
+LABEL org.opencontainers.image.title=Curata org.opencontainers.image.version=${CURATA_RELEASE}
+# Use the locally verified tokenizer and graph only. No remote model lookup or Hub telemetry.
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 ORT_DISABLE_TELEMETRY=1 \
+    HF_HUB_OFFLINE=1 HF_HUB_DISABLE_TELEMETRY=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+WORKDIR /app
+COPY dashboard/requirements-release.txt /app/requirements-release.txt
+RUN python -m pip install --no-cache-dir --only-binary=:all: --require-hashes -r /app/requirements-release.txt \
+    && python -m pip check \
+    && install -d -m 0700 -o 10001 -g 10001 /data /backup
+COPY dashboard /app/dashboard
+COPY discovery /app/discovery
+COPY rotation /app/rotation
+COPY tracker /app/tracker
+COPY config_api.py /app/config_api.py
+COPY LICENSE /app/LICENSE
+COPY LICENSE deploy/NOTICES.md deploy/DEPENDENCIES.md deploy/tokenizers-LICENSE.txt /app/notices/
+RUN python -c "import dashboard, os; assert dashboard.RELEASE == os.environ['CURATA_RELEASE']"
+USER 10001:10001
+RUN python -m dashboard --version \
+    && python -c "import dashboard.account, dashboard.backup, cryptography.fernet, numpy, onnxruntime, tokenizers; assert 'CPUExecutionProvider' in onnxruntime.get_available_providers()"
+# 8765: dashboard (publish to host loopback only); 8766: catalog feeds only (for AIOMetadata on the shared network)
+ENV CURATA_ADMIN_PORT=8765 CURATA_CATALOG_PORT=8766
+EXPOSE 8765 8766
+HEALTHCHECK --interval=15s --timeout=3s --start-period=30s CMD ["python", "-c", "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ['CURATA_ADMIN_PORT'] + '/ready', timeout=2).close()"]
+ENTRYPOINT ["python", "-m", "dashboard", "--data-dir", "/data", "--bind", "0.0.0.0"]
+CMD ["--port", "8765", "--catalog-port", "8766"]

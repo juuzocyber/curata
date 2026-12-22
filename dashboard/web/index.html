@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Curata. A curated homepage. Always changing.">
+  <title>Curata</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/curata-icon.svg">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/onboarding-preview.css">
+  <link rel="stylesheet" href="/connections.css">
+  <link rel="stylesheet" href="/taste.css">
+  <link rel="stylesheet" href="/studio.css">
+  <link rel="stylesheet" href="/recommendation-history.css">
+  <link rel="stylesheet" href="/editors.css">
+  <link rel="stylesheet" href="/title-details.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <div id="app"><main class="loading"><span class="spinner" aria-hidden="true"></span> Loading Curata</main></div>
+  <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+  <dialog id="confirmation" aria-labelledby="confirmation-title" aria-describedby="confirmation-message">
+    <form method="dialog">
+      <h2 id="confirmation-title"></h2>
+      <p id="confirmation-message"></p>
+      <div class="dialog-actions">
+        <button class="btn secondary" value="cancel" autofocus>Cancel</button>
+        <button class="btn primary" value="confirm"></button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

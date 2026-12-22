@@ -1,0 +1,36 @@
+# Build this tag from the matching source before starting Compose. See README.md.
+services:
+  curata:
+    image: curata:0.14.9-rc.1
+    pull_policy: never
+    restart: unless-stopped
+    init: true
+    read_only: true
+    user: "10001:10001"
+    mem_limit: 1536m
+    pids_limit: 128
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    tmpfs:
+      - /tmp:size=96m,mode=1777
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - data:/data
+      - backups:/backup
+    environment:
+      CURATA_DASHBOARD_ORIGIN: ${CURATA_DASHBOARD_ORIGIN:-}
+      CURATA_SNAPSHOT_DIR: /backup
+      CURATA_CATALOG_ORIGIN: http://curata:8766
+      # Only opt in for AIOMetadata on a trusted, private Docker bridge.
+      CURATA_AIOMETADATA_DOCKER_HTTP: ${CURATA_AIOMETADATA_DOCKER_HTTP:-0}
+      CURATA_PUBLISH_TEST_URL: ${CURATA_PUBLISH_TEST_URL:-}
+      CURATA_PUBLISH_TEST_FINGERPRINT: ${CURATA_PUBLISH_TEST_FINGERPRINT:-}
+      CURATA_LIBRARY_SOURCE: ${CURATA_LIBRARY_SOURCE:-}
+      CURATA_LOCAL_RETRIEVAL: "0"
+      CURATA_LIBRARY_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+volumes:
+  data:
+  backups:

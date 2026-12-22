@@ -1,0 +1,114 @@
+/* Published recommendations use Studio's existing canvas and navigation. */
+.workspace .recommendation-history { padding-top: 16px; padding-bottom: 26px; container-type: inline-size; }
+.recommendation-history { color: var(--text); font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.recommendation-history :is(h2, h3, p) { margin: 0; }
+.recommendation-history h2 { font-size: 22px; font-weight: 640; line-height: 1.18; letter-spacing: -.04em; }
+.recommendation-history h3 { font-size: 16px; font-weight: 620; }
+.recommendation-history :is(button, input, select, summary):focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 2px; }
+.recommendation-history button { min-height: 40px; font-size: 13px; }
+.rh-header, .rh-subhead, .rh-tools, .rh-mix > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rh-header, .rh-subhead { flex-wrap: wrap; }
+.rh-header { margin-bottom: 16px; }
+.rh-range { display: flex; padding: 3px; gap: 2px; border-radius: 9px; background: var(--surface); }
+.rh-range button, .rh-overview button { color: var(--secondary); background: transparent; border: 0; padding: 6px 12px; border-radius: 7px; font-weight: 550; }
+.rh-range button[aria-pressed=true] { background: var(--bg); color: var(--text); box-shadow: 0 1px 4px #0003; }
+.rh-range button:hover, .rh-overview button:hover, .rh-row > summary:hover { color: var(--text); background: var(--hover); }
+.rh-overview { display: grid; grid-template-columns: minmax(210px, 1.5fr) repeat(2, minmax(0, 1fr)); align-items: stretch;
+  padding: 12px; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 11px; }
+.rh-mix { display: grid; align-content: center; gap: 10px; padding: 2px 14px 2px 6px; border-right: 1px solid var(--line); }
+.rh-mix > div { align-items: start; }
+.rh-overview strong { display: block; font-size: 22px; line-height: 1.25; font-weight: 620; letter-spacing: -.03em;
+  color: var(--text); font-variant-numeric: tabular-nums; }
+.rh-mix span, .rh-overview button > span { color: var(--secondary); font-size: 13px; }
+.rh-mix span:last-child { text-align: right; }
+.rh-mix progress { display: block; width: 100%; height: 7px; background: var(--line-strong); border: 0; border-radius: 6px;
+  overflow: hidden; appearance: none; }
+.rh-mix progress::-webkit-progress-bar { background: var(--line-strong); }
+.rh-mix progress::-webkit-progress-value { background: var(--accent-bright); }
+.rh-mix progress::-moz-progress-bar { background: var(--accent-bright); }
+.rh-overview button { text-align: left; padding: 6px 8px; }
+.rh-overview button > span { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.rh-overview button svg { color: var(--accent-bright); flex: none; }
+.recommendation-history :is(summary, button) { cursor: pointer; }
+.recommendation-history summary { list-style: none; }
+.recommendation-history summary::-webkit-details-marker { display: none; }
+.rh-help summary, .rh-subhead button.btn, .rh-body button.btn { display: inline-flex; align-items: center; gap: 6px;
+  color: var(--accent-bright); min-height: 40px; padding-inline: 2px; font-size: 13px; }
+.rh-summary { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; margin-top: 4px; }
+.rh-summary strong { color: var(--text); font-weight: 590; }
+.rh-summary > p { padding-top: 8px; font-size: 13px; }
+.rh-help summary { color: var(--secondary); }
+.rh-help[open] { flex-basis: 100%; }
+.rh-previous { display: block; margin-top: 3px; }
+.rh-help summary:hover { color: var(--text); }
+.recommendation-history p { color: var(--secondary); max-width: 84ch; }
+.recommendation-history .rh-note { margin-bottom: 10px; padding: 12px; color: var(--secondary); background: var(--surface); border-radius: 8px; }
+.recommendation-history .rh-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; max-width: none; }
+.rh-filters span { padding: 3px 8px; font-size: 12px; border-radius: 6px; color: var(--text); background: var(--selected); }
+.rh-help p { padding-bottom: 8px; }
+.rh-subhead { margin-top: 6px; gap: 4px; }
+.rh-tools { margin: 8px 0 12px; }
+.rh-tools label { display: block; position: relative; min-width: 0; flex: 1; }
+.rh-tools label svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--secondary); pointer-events: none; }
+.rh-tools input, .rh-tools select { height: 42px; min-width: 0; max-width: 100%; color: var(--text); font: inherit; padding: 8px 12px;
+  border: 1px solid var(--line-strong); border-radius: 8px; background: var(--panel); }
+.rh-tools label input { width: 100%; padding-left: 39px; }
+.rh-tools input::placeholder { color: var(--secondary); }
+.rh-tools select { width: 223px; }
+.rh-count { font-size: 12px; }
+.rh-results { margin-top: 8px; }
+.rh-row { border-top: 1px solid var(--line); }
+.rh-row > summary { display: grid; grid-template-columns: auto minmax(0,1fr) auto auto; align-items: center; gap: 10px;
+  padding: 15px 6px; border-radius: 6px; color: var(--secondary); }
+.rh-row > summary > svg:last-child { justify-self: end; }
+.rh-row[open] > summary > svg:last-child { transform: rotate(180deg); }
+.rh-name strong, .rh-name small { display: block; }
+.rh-name strong { color: var(--text); font-size: 14px; font-weight: 610; }
+.rh-name small, .rh-tally, .rh-body small { font-size: 12px; color: var(--secondary); }
+.rh-name small { margin-top: 3px; }
+.rh-tally, .rh-tag { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: end; }
+.rh-tally { max-width: 315px; gap: 6px 10px; }
+.rh-tag { background: var(--selected); padding: 3px 8px; border-radius: 6px; font-size: 12px; line-height: 1.5; white-space: nowrap; }
+.rh-tag.new { color: #b7ceff; background: var(--accent-surface); }
+.rh-tag.back { color: var(--secondary); }
+.rh-body { margin: 0 6px 12px 35px; }
+.rh-body ul { margin: 0 0 8px; padding: 0; list-style: none; display: grid; gap: 0 22px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.rh-body li { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 9px 0; border-top: 1px solid var(--line-soft); }
+.rh-body .rh-vote { display: block; color: var(--accent-bright); }
+.rh-body .rh-match { background: var(--surface); box-shadow: inset 3px 0 var(--accent-bright); padding-left: 10px; }
+.rh-empty { display: flex; align-items: center; flex-direction: column; text-align: center; gap: 12px; padding: 36px 8px; }
+.rh-empty p { max-width: 48ch; }
+.rh-empty > svg { color: var(--secondary); }
+.rh-results [data-rh-more] { margin: 12px auto; display: flex; }
+@container (max-width: 780px) {
+  .rh-row > summary { grid-template-columns: auto minmax(0,1fr) auto; row-gap: 6px; }
+  .rh-tally { grid-column: 2; max-width: none; justify-content: start; }
+  .rh-row > summary > svg:last-child { grid-area: 1/3; }
+  .rh-body ul { grid-template-columns: 1fr; }
+  .rh-overview { grid-template-columns: 1.5fr 1fr 1fr; padding: 10px; gap: 4px; }
+}
+@container (max-width: 610px) {
+  .rh-overview { grid-template-columns: 1fr 1fr; }
+  .rh-mix { grid-column: span 2; padding: 4px 8px 12px; border: 0; border-bottom: 1px solid var(--line); }
+  .rh-tools { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .rh-tools select { width: 100%; }
+  .rh-body { margin: 0 0 10px; }
+  .rh-row > summary { padding-inline: 0; gap: 6px; }
+  .rh-overview button > span { font-size: 12px; }
+  .rh-header { gap: 8px; }
+  .rh-header h2 { font-size: 20px; }
+  .rh-header .rh-range, .rh-range button { flex: 1; }
+  .rh-range button { white-space: nowrap; }
+}
+@media (pointer: coarse) {
+  .recommendation-history :is(button, summary, input, select) { min-height: 44px; }
+}
+@media (max-width: 1120px) {
+  .workspace .view-tabs:has([data-key="history"]) button { padding-inline: 7px; }
+  .workspace .view-tabs:has([data-key="history"]) svg { display: none; }
+}
+@media (max-width: 520px) {
+  .workspace .view-tabs:has([data-key="history"]) { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); }
+  .workspace .view-tabs:has([data-key="history"]) button { grid-column: span 2; min-width: 0; padding-inline: 1px; }
+  .workspace .view-tabs:has([data-key="history"]) button:nth-child(n+4) { grid-column: span 3; }
+}
