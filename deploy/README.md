@@ -24,7 +24,11 @@ After setup, save your draft. Restart with `docker compose restart curata` and c
 
 ## Discovery data
 
-The built-in catalog rules use your TMDB connection and local cache. A new installation needs a metadata provider to fill automatic shelves. Optional Essential and Expanded data packages are excluded from this release. Leave `CURATA_LIBRARY_SOURCE` empty. The template disables local retrieval and starts without a library download host. A small cache or narrow filters can produce short shelves or repeated headings.
+The source build uses your TMDB connection and local cache. It excludes Essential and Expanded. Leave `CURATA_LIBRARY_SOURCE` empty. The template starts without a library download host. All editions need metadata for automatic shelves. A small cache or narrow filters can produce short shelves or repeated headings.
+
+If setup says **both libraries are included in this Docker image**, choose **Next** to install Essential, select Expanded for a larger catalog, or choose **Skip** to keep built-in discovery. The library files come from the image. No separate model download, API subscription or library server is needed. Curata verifies the files and keeps the selected library in the data volume across restarts. Keep the same volume when replacing the container. New images can carry updated library data.
+
+Existing owners can select or change tiers under **Integrations → Discovery Library**. Wait for **Ready**, generate a new preview and check the next rotation. Installing a library does not publish anything. Scheduled rotations use the library only after you publish a reviewed homepage with that tier. To return to built-in discovery, choose **Remove library**. This releases the installed copy and leaves the image intact.
 
 ## Personalization and playback
 

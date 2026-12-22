@@ -212,14 +212,21 @@ function packageDetails(pkg) {
   const facts = pkg.available;
   if (!facts) return "";
   const version = (facts.state === "last_known" ? "Last verified " : "Available ") + facts.version;
+  const size = profile.library.bundled ? "" : librarySize(facts.download_bytes) + " full download · ";
   return '<small>' + h(version) + ' · ' + facts.titles.toLocaleString() + ' listed titles</small><small>' +
-    librarySize(facts.download_bytes) + ' full download · ' + librarySize(facts.installed_bytes) + ' installed</small>';
+    size + librarySize(facts.installed_bytes) + ' installed</small>';
 }
 
 function librarySourceNote(lib) {
   if (!lib.source_configured) return lib.hybrid_active ?
     "Your installed library still works. Updates need a download source." :
     "No download source configured. A package choice is saved for later. Built-in discovery stays active.";
+  if (lib.bundled) {
+    if (lib.catalog_checking) return "Checking the libraries in this image…";
+    if (lib.packages.some(p => p.available?.state !== "available"))
+      return "Curata couldn't verify both libraries in this image. You can keep using your current discovery settings.";
+    return "Both libraries are included in this Docker image. You can switch later without another download.";
+  }
   if (lib.packages.some((pkg) => pkg.available?.state === "last_known"))
     return "Source unavailable. Last verified package details are shown. An installed library can still work offline.";
   if (lib.catalog_checking && !lib.packages.some((pkg) => pkg.available)) return "Checking package details…";
@@ -239,8 +246,10 @@ function libraryChooser(onboarding) {
   return '<fieldset class="library-chooser"><legend>Discovery Library</legend>' +
     '<p class="muted">Find titles by story, mood and theme locally. No paid AI required.</p>' +
     '<div class="options">' + pkgs.join("") +
-    (onboarding ? option("later", "Decide later", "Use built-in discovery. Add a library later in Integrations.") : "") +
+    (onboarding && !(lib.bundled && (lib.package || lib.selected)) ?
+      option("later", "Decide later", "Use built-in discovery. Add a library later in Integrations.") : "") +
     '</div><p class="muted">' + (profile.evaluation ? "This workspace uses local test packages only. Automatic updates are off." :
+      lib.bundled ? "Curata copies your choice to local storage. Built-in discovery works while it installs." :
       "Standard Discovery runs during downloads. Updates are automatic by default.") + '</p>' +
     '<p class="muted" data-library-source aria-live="polite">' + h(librarySourceNote(lib)) + '</p></fieldset>';
 }
@@ -270,7 +279,8 @@ function libraryPanel() {
     '<div class="library-facts">' + rows.join("") + '</div>' +
     (profile.evaluation ? '<p class="muted">After switching, generate a new preview to compare the same layout.</p>' :
       '<label class="check-line"><input type="checkbox" name="library-auto"' + (lib.auto_update !== false ? " checked" : "") +
-      '> Update automatically</label>') + libraryChooser(false) +
+      '> ' + (lib.bundled ? "Use newer library versions included with image updates" : "Update automatically") +
+      '</label>') + libraryChooser(false) +
     '<div class="form-actions">' + button("Check for updates", "library-check", {glyph: "refresh", disabled: busyNow || !lib.source_configured}) +
     button(lib.source_configured ? "Use this library" : "Save preference", "library-save",
       {kind: "primary", glyph: "check", disabled: busyNow}) + '</div>' +
@@ -956,7 +966,8 @@ async function go(step, {skip = false} = {}) {
   }
   const libraryPick = profile.step === 4 && document.querySelector('#provider-form input[name="library"]:checked');
   if (skip && libraryPick && step > profile.step) {
-    await saveLibrary({action: "select", package: libraryPick.value === "later" ? null : libraryPick.value});
+    if (profile.library?.bundled) libraryChoice = "";
+    else await saveLibrary({action: "select", package: libraryPick.value === "later" ? null : libraryPick.value});
   }
   if (!skip && [2, 4, 5].includes(profile.step) && document.querySelector("#provider-form")) {
     const form = document.querySelector("#provider-form");

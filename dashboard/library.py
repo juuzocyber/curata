@@ -1,7 +1,7 @@
 """Discovery Library management for the dashboard (P11.3A): selection, background updates, status.
 
-The library is optional. Until one is installed (or while it downloads, or if it breaks), discovery runs on the
-deterministic engine; when installation completes, the next preview or rotation uses hybrid discovery.
+The library is optional. Previews use a verified installation when available. Rotations require a homepage
+reviewed and published with the matching tier.
 Preferences, drafts, published homepages and integrations are never touched by any library operation.
 """
 from __future__ import annotations
@@ -19,6 +19,8 @@ DESCRIPTIONS = {
     "expanded": "Everything in Essential, plus broader anime coverage, more lesser-known titles and deeper discovery across older releases.",
 }
 LABELS = {"essential": "Essential", "expanded": "Expanded"}
+# In the optional Docker image this is read-only, outside the persistent owner volume.
+BUNDLED_LIBRARY = Path(__file__).resolve().parents[1] / "discovery-library"
 
 
 class DiscoveryLibrary:
@@ -27,6 +29,10 @@ class DiscoveryLibrary:
         self.store = LibraryStore(Path(data_root) / "library", keys=keys)
         self.runtime = semantic_runtime.LibraryRuntime(self.store, enabled=enabled)
         self.updater = Updater(self.store, source=source, on_installed=self._installed)
+        # Explicit sources, including an isolated evaluation's empty source, take precedence.
+        self.bundled = bool(enabled and source is None and not self.updater.source and BUNDLED_LIBRARY.is_dir())
+        if self.bundled:
+            self.updater.source = str(BUNDLED_LIBRARY)
         self.catalog = {}
         self.catalog_lock = threading.Lock()
         self.catalog_thread = None
@@ -67,8 +73,10 @@ class DiscoveryLibrary:
         return self.status()
 
     def check(self) -> dict:
-        self.store.save_state(retry_at=None)
-        self.updater.tick(force=True)
+        # A catalog check after Skip or Remove must not install an implicit default tier.
+        if not self.bundled or self.store.state().get("selected"):
+            self.store.save_state(retry_at=None)
+            self.updater.tick(force=True)
         self.refresh_catalog(force=True)
         return self.status()
 
@@ -149,10 +157,11 @@ class DiscoveryLibrary:
         retry = st.get("retry_at")
         lib = rt.get("library") or {}
         return {
-            "enabled": self.runtime.enabled, "source_configured": bool(self.updater.source),
+            "enabled": self.runtime.enabled, "source_configured": bool(self.updater.source), "bundled": self.bundled,
             "selected": st.get("selected"), "package": st.get("package") if installed else None,
             "package_label": LABELS.get(st.get("package")) if installed else None,
-            "status": code, "status_text": STATUS_TEXT.get(code, code),
+            "status": code, "status_text": ("Copying from image" if self.bundled and code == "downloading"
+                                            else STATUS_TEXT.get(code, code)),
             "hybrid_active": bool(rt["ready"]), "version": st.get("version") if installed else None,
             "restore_from": st.get("restore_from") if not installed else None,
             "rotations": "library" if rt["ready"] and self.rotations_use_library() else "built-in",
