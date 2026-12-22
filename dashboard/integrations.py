@@ -146,6 +146,7 @@ class Connections:
     def __init__(self, state, homepage=None):
         self.state = state
         self.homepage = homepage
+        self.catalog_access = None
         self.devices = {}
         self.pmdb_retry = {}
         self.simkl = SimklOAuth()
@@ -157,6 +158,10 @@ class Connections:
     def status(self, profile):
         options = {name: {} for name in ("tmdb", *TRACKERS, "trakt_app", "openrouter", "aiometadata")}
         options.update(self.state.integrations(profile))
+        if self.catalog_access and options["aiometadata"].get("connected"):
+            check = self.catalog_access.status(profile)
+            if check:
+                options["aiometadata"]["catalog_check"] = check
         # Legacy workspaces had only Trakt. An explicit empty selection disables automatic fallback.
         options.setdefault("active_tracker", "trakt" if options["trakt"] else "")
         options.pop("tracker_revision", None)
@@ -218,11 +223,26 @@ class Connections:
                 save_snapshot(config, os.environ.get("CURATA_SNAPSHOT_DIR"), "connected", {"fingerprint": identity})
                 self.state.set_integration(profile, "aiometadata", {"connected": True, "fingerprint": identity},
                                            credential)
+                if self.catalog_access:
+                    self.catalog_access.check(profile, client)
         except (ConfigError, RotationError, ValueError) as error:
             if str(error) == "Configuration load returned HTTP 403.":
                 raise InputError("The server refused validation (HTTP 403). Check the AIOMetadata address Curata "
                                  "can reach and the configuration credentials. No changes were saved.") from None
             raise InputError(str(error)) from None
+
+    def test_catalog(self, profile):
+        """Recheck the saved destination without replacing credentials or unpausing schedules."""
+        try:
+            with self.homepage.worker_lock():
+                credential = self.state.secret(profile, "aiometadata")
+                if not credential or not self.state.integrations(profile).get("aiometadata", {}).get("connected"):
+                    raise InputError("Validate AIOMetadata before testing catalog access.")
+                client = ConfigClient(credential["url"], credential["uuid"], credential["password"], timeout=8)
+                self.catalog_access.check(profile, client)
+        except (ConfigError, RotationError) as error:
+            raise InputError(str(error)) from None
+        return self.status(profile)
 
     def connect(self, profile, name, form):
         if name == "tmdb":

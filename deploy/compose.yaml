@@ -21,6 +21,7 @@ services:
     environment:
       CURATA_DASHBOARD_ORIGIN: ${CURATA_DASHBOARD_ORIGIN:-}
       CURATA_SNAPSHOT_DIR: /backup
+      # On AIOMetadata 4.1+, add curata to Private Hosts Allowed for Addons on that server.
       CURATA_CATALOG_ORIGIN: http://curata:8766
       # Only opt in for AIOMetadata on a trusted, private Docker bridge.
       CURATA_AIOMETADATA_DOCKER_HTTP: ${CURATA_AIOMETADATA_DOCKER_HTTP:-0}

@@ -1,6 +1,6 @@
 import { activeTracker, aiBadge, aiFeature, aiSoon, aiStatus, app, brand, busy, button, confirmAction, focusTitle, h, icon, notice, request, selected, simklLink, status, switchState, trackerLabels, withButton, formatTime } from "./ui.js";
 import { trailerPreferences, trailerOptions, saveTrailerPreference } from "./trailer-player.js";
-import { Builder } from "./builder.js";
+import { Builder, catalogAccess } from "./builder.js";
 import { Review } from "./review.js";
 import { openQuestionnaire, questionOffer } from "./questionnaire.js";
 import { artworkControl, bindArtwork, tasteExamples, tasteScreen, bindTaste, editInterests } from "./taste.js";
@@ -66,9 +66,13 @@ function providerLogo(key, label, file) {
 // OpenRouter serves both AI features; AI is "coming soon" until the deployment can run at least one of them
 const aiComingSoon = () => !profile.experimental_editorial && aiSoon(profile, "build") && aiSoon(profile, "discovery");
 
-function aiometadataLabel() {
-  if (!profile.integrations.aiometadata.connected) return "Available";
-  return profile.completed && !builder?.publication.configuration_hint ? "Saved" : "Validated";
+function aiometadataStatus() {
+  const config = profile.integrations.aiometadata;
+  if (!config.connected) return {label: "Available", kind: "quiet"};
+  const check = profile.completed ? builder?.publication.catalog_check : config.catalog_check;
+  if (check?.status === "blocked") return {label: "Catalogs blocked", kind: "blocked"};
+  if (check?.status === "verified") return {label: "Validated", kind: "good"};
+  return {label: "Saved", kind: "quiet"};
 }
 
 function providerState(key) {
@@ -78,8 +82,8 @@ function providerState(key) {
     aiComingSoon() ? status("Coming soon", "quiet") : aiStatus(profile.ai_runtime);
   if (key === "library") return libraryState(profile.library);
   if (key === "aiometadata" && config.connected) {
-    const label = aiometadataLabel();
-    return status(label, label === "Validated" ? "good" : "quiet");
+    const {label, kind} = aiometadataStatus();
+    return status(label, kind);
   }
   if (config.connected) return status("Connected", "good");
   return config.cached ? status("Cached preferences", "good") : status("Available", "quiet");
@@ -138,11 +142,16 @@ function providerForm(key) {
       input("Configuration password", "password", { type: "password", placeholder: "Enter configuration password", required: true }) +
       '<div class="form-actions server-actions"><span class="muted">' + icon("lock", 14) + ' Read-only validation</span>' +
       '<button type="submit" class="btn secondary">' + icon("plug", 16) + 'Validate connection</button></div></form>';
-    if (!profile.completed) return providerLine(key) + form + feedback(formError);
+    const help = '<p class="catalog-help">Curata checks your configuration and asks AIOMetadata to fetch a temporary test shelf. ' +
+      'For private Docker setups, add the Curata hostname (usually <code>curata</code>) to ' +
+      'Private Hosts Allowed for Addons in the AIOMetadata admin dashboard.</p>';
     const credentials = config.connected ? '<details class="aio-credentials"><summary>Update connection details</summary>' +
       '<p>Enter the same server and configuration UUID to update your saved password.</p>' +
       form + '</details>' : form;
-    return providerLine(key) + '<div id="aiometadata-sync" aria-live="polite" tabindex="-1"></div>' + credentials + feedback(formError);
+    if (!profile.completed) return providerLine(key) + (config.connected ? catalogAccess(config.catalog_check) : help) +
+      credentials + feedback(formError);
+    return providerLine(key) + '<div id="aiometadata-sync" aria-live="polite" tabindex="-1"></div>' +
+      (config.connected ? "" : help) + credentials + feedback(formError);
   }
   if (key === "tracker") return trackerPanel();
   if (key === "library") return libraryPanel();
@@ -628,7 +637,8 @@ function summary() {
     line(4, "Discovery", method + " · " + choice) +
     (questions ? line(4, "Taste questions", questions.size ?
       questions.answered + " of " + questions.size + " answered" + (questions.enabled ? "" : " · Off") : "Set up later") : "") +
-    line(5, "Server", profile.evaluation ? "Publishing disabled" : aiometadata.connected ? "AIOMetadata" : "Private draft") +
+    line(5, "Server", profile.evaluation ? "Publishing disabled" : aiometadata.connected ?
+      "AIOMetadata · " + aiometadataStatus().label : "Private draft") +
     '</div>';
 }
 
@@ -727,7 +737,9 @@ function sectionNavigation(settings, section) {
     '<nav class="integration-nav" aria-label="' + section + '">' +
     settings.map(([key, name, glyph, state]) => '<button type="button" class="integration-link' +
       (key === integration ? ' active" aria-current="page' : '') + '" data-action="integration-select" data-key="' + key + '">' +
-      icon(glyph, 20) + '<span><strong>' + name + '</strong><small>' + h(state) + '</small></span>' +
+      icon(glyph, 20) + '<span><strong>' + name + '</strong><small' +
+      (key === "aiometadata" && aiometadataStatus().kind === "blocked" ? ' class="blocked"' : '') +
+      '>' + h(state) + '</small></span>' +
       icon(key === "openrouter" && aiComingSoon() ? "lock" : "chevron", 15) + '</button>').join("") + '</nav>' +
     '<label class="compact-provider">Section<select id="provider">' + settings.map(([key, name, glyph, state]) =>
       '<option value="' + key + '"' + selected(key, integration) + '>' + name +
@@ -795,7 +807,7 @@ function integrationScreen() {
       "Add posters, credits and title details to your shelves."],
     ["library", "Discovery Library", "layer", lib?.package_label || "Built-in", "Discovery Library",
       "Find titles with related stories, moods and themes using a local library."],
-    ...(!profile.evaluation ? [["aiometadata", "AIOMetadata", "server", aiometadataLabel(), "Homepage publishing",
+    ...(!profile.evaluation ? [["aiometadata", "AIOMetadata", "server", aiometadataStatus().label, "Homepage publishing",
       aiometadata.connected ? "Manage where Curata publishes your shelves and sends automatic updates." :
         "Connect your AIOMetadata configuration to publish from Homepage Studio."]] : []),
     ["openrouter", "OpenRouter", "spark", aiComingSoon() ? "Coming soon" : connection(openrouter), "Discovery method",
@@ -978,6 +990,11 @@ async function go(step, {skip = false} = {}) {
     if (connect) {
       if (!form.reportValidity()) return;
       if (await saveProvider(form, false) === false) return;
+      if (profile.step === 5 && profile.integrations.aiometadata.catalog_check?.status !== "verified") {
+        render();
+        app.querySelector("#catalog-access")?.focus();
+        return;
+      }
     } else if (profile.step === 4 && !aiComingSoon()) {
       await request("/api/integrations/openrouter/connect", {mode: "standard"});
     }
@@ -1036,7 +1053,12 @@ async function saveProvider(form, refresh = true) {
   if (key === "aiometadata" && builder) await builder.refreshPublication();
   if (refresh) {
     render();
-    if (key === "aiometadata") app.querySelector("#aiometadata-sync")?.focus();
+    if (key === "aiometadata") {
+      app.querySelector("#catalog-access")?.focus();
+      notice(integrations.aiometadata.catalog_check?.status === "verified" ?
+        "Configuration validated and test shelf received." : "Configuration saved. Check catalog access.");
+      return;
+    }
     notice(key === "openrouter" && payload.mode === "standard" ? "Discovery preference saved." :
       key === "trakt_app" ? "Trakt application saved." : "Connection validated.");
   }
@@ -1200,6 +1222,15 @@ document.addEventListener("click", (event) => {
       formError = "";
       render();
       app.querySelector('.tracker-option[data-key="' + el.dataset.key + '"]')?.focus({preventScroll: true});
+    },
+    "test-catalog": async () => {
+      setFormError("");
+      profile.integrations = await request("/api/integrations/aiometadata/test-catalog", {});
+      if (builder) await builder.refreshPublication();
+      render();
+      app.querySelector("#catalog-access")?.focus();
+      notice(profile.integrations.aiometadata.catalog_check?.status === "verified" ?
+        "Test shelf received." : "Check catalog access.");
     },
     "sync-homepage": async () => {
       if (!await builder.publicationAction("sync")) return;

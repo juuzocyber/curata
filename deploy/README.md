@@ -83,13 +83,23 @@ In **each** project directory, check the merged file with `docker compose config
 docker compose exec aiometadata node -e "fetch('http://curata:8766/health').then(r => r.json()).then(console.log)"
 ```
 
+### Allow AIOMetadata to fetch shelves
+
+The health command above tests the Docker network. AIOMetadata also [checks private destinations starting in 4.1](https://github.com/cedya77/aiometadata/releases/tag/v4.1.0). A working network and a saved configuration can still leave every shelf empty.
+
+1. Open `/dashboard/settings` on your **AIOMetadata** server. Sign in as its administrator. Keep the admin key out of Curata.
+2. Under **Server & Storage → Private Hosts Allowed for Addons**, add `curata` to the comma-separated list and save. Keep any existing entries. With a custom `CURATA_CATALOG_ORIGIN`, use its hostname only, without the protocol, port or path.
+3. Keep this permission limited to the intended host. It applies to the entire AIOMetadata server and all reachable ports on that host. Avoid `*` and keep both Curata ports private.
+
+Alternatively, set [`OUTBOUND_ALLOWED_PRIVATE_HOSTS`](https://github.com/cedya77/aiometadata/blob/dev/docs/ENVIRONMENT_VARIABLES.md#outbound_allowed_private_hosts) in the **AIOMetadata** service environment and recreate that service. For a new list, use `OUTBOUND_ALLOWED_PRIVATE_HOSTS=curata`. If a dashboard override exists, edit it there. With persistent settings, you only need to do this once per server and hostname.
+
 ### Validate the destination
 
 Return to `curata-stack`. Use the HTTPS address reachable by the Curata container, such as `https://metadata.example.com`. Include a port if needed. Omit paths and query strings. Keep your address choice stable because Curata checks both the address and configuration UUID.
 
 For a trusted, isolated Docker bridge, you can instead use an internal address such as `http://aiometadata:3232`. This sends credentials over the bridge in plain HTTP. Enable it **only** on an isolated, trusted network. Set `CURATA_AIOMETADATA_DOCKER_HTTP=1` in the local `.env`, run `docker compose up -d --wait` and use the service name and container port everywhere below. Do not use `localhost` for another container.
 
-1. In **Integrations → AIOMetadata**, enter your server address, configuration UUID and configuration password. Choose **Validate connection**. This checks read access. Curata stores the credentials encrypted and saves a private backup in the backup volume.
+1. In **Integrations → AIOMetadata**, enter your server address, configuration UUID and configuration password. Choose **Validate connection**. Curata checks configuration access, stores the credentials encrypted and saves a private backup in the backup volume. It also asks AIOMetadata to fetch a temporary shelf with one synthetic title through its guarded manifest endpoint. The test sends no private feed link or history. Look for **Catalog access verified**. This tests the return path before the first publication. Verify the actual shelves in your client after publishing.
 2. Independently confirm the intended server and configuration. Run this in a private terminal, substituting the **same address**. Enter the UUID and password only at the prompts.
 
    ```sh
@@ -156,6 +166,8 @@ For a first installation allow 4 vCPUs, 2 GiB of headroom and at least 10 GB of 
 * **Short or empty shelves.** Check the active tracker, the last sync and your TMDB connection. Look at **Why this shelf?** and compare the shelf overrides with its group defaults. The title count is a target. Language, region, streaming service, watched-title and duplicate filters can leave too few eligible titles. Try a smaller target or relax one optional filter in a draft, then regenerate the preview before publishing.
 * **Provider credentials.** Check the selected provider and account. Reauthorize an expired connection in **Integrations**. If a provider asks you to wait, allow the cooldown to finish. Disconnecting a tracker can remove its local history. If Curata cannot unlock several saved credentials after a move, stop and check the original data volume and encryption key before reconnecting anything. Never replace a missing key with a new one.
 * **Library download failed.** Keep the working library, allow time for retry and check disk space, system clock and the configured source.
+* **Shelf names appear but titles are missing.** Open **Integrations → AIOMetadata → Test catalog access**. If access is blocked, [allow the catalog host](#allow-aiometadata-to-fetch-shelves), save and test again. Existing shelves can load again without republishing. Refresh the client. Curata repeats the test before new writes, including rotations. An explicit host denial stops that write before anything is sent. After fixing access, retry a stopped manual change or let the scheduler retry a due rotation.
+* **Catalog access unverified.** Check the shared network, `CURATA_CATALOG_ORIGIN` and whether the AIOMetadata server and reverse proxy support `/api/proxy-manifest`. A timeout or unsupported check leaves publication available with a warning. Verify the titles in the receiving client. A saved configuration alone cannot confirm that shelves load.
 * **Publication outcome unknown.** The receiver may already have accepted the change. Preserve the pre-write snapshot and use **Homepage Studio → Check publication** to read back the configuration. Avoid sending the same change again. If verification fails or the remote version has changed, keep publication paused and compare the saved configuration with the receiver. Only discard a pending attempt after confirming the write has stopped and the receiver remains at its pre-write state.
 * **Verified publication with a backup warning.** Keep the pre-write snapshot and take a fresh, protected AIOMetadata backup. Repeating the publication could create another change. If only a heading looks stale, compare the receiver with the published shelf before changing anything. Some clients cache names across rotations.
 

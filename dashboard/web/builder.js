@@ -541,6 +541,17 @@ function inputControl(key, definition, value, apiOptions, scope, {labelId, defau
     '</small><small>' + definition.ends[1] + "</small></span>" : ""), definition.note);
 }
 
+export function catalogAccess(check, disabled = false) {
+  const verified = check?.status === "verified";
+  const blocked = check?.status === "blocked";
+  const heading = verified ? "Catalog access verified" :
+    blocked ? "Catalog access blocked" : "Catalog access unverified";
+  return '<section class="aio-publishing' + (blocked ? ' blocked' : '') + '" id="catalog-access" tabindex="-1" aria-live="polite">' +
+    '<h3>' + icon(verified ? "checkcircle" : "info", 18) + h(heading) + '</h3>' +
+    '<p>' + h(check?.message || "Check that AIOMetadata can retrieve a temporary test shelf from this server.") + '</p>' +
+    button("Test catalog access", "test-catalog", {glyph: "refresh", disabled}) + '</section>';
+}
+
 export class Builder {
   constructor(profile) {
     this.profile = profile;
@@ -763,7 +774,7 @@ export class Builder {
       detail = "This configuration matches your published homepage. Sync it to resume rotations.";
       controls = button("Sync published homepage", "sync-homepage", {kind: "primary", glyph: "plug"});
     } else {
-      heading = "Connection validated";
+      heading = "Configuration validated";
       detail = state.enabled ? "Publish a reviewed homepage from Studio to start automatic updates." : state.block_reason;
     }
     const failure = state.job?.status === "failed" && (state.switch_required || pending);
@@ -771,7 +782,8 @@ export class Builder {
       icon(pending ? "info" : state.direct_active ? "checkcircle" : "server", 18)) + h(heading) + '</h3>' +
       '<p class="aio-destination">' + (state.destination_hint ? h(state.destination_hint) + ' · ' : '') + 'Fingerprint <code>' +
       h(state.configuration_hint) + '</code></p><p>' + h(detail) + '</p>' +
-      (failure ? '<p class="form-error">' + h(state.job.message) + '</p>' : '') + controls + '</div>';
+      (failure ? '<p class="form-error">' + h(state.job.message) + '</p>' : '') + controls + '</div>' +
+      catalogAccess(state.catalog_check, working);
   }
 
   pendingControls() {
@@ -799,6 +811,10 @@ export class Builder {
         notice += button(state.switch_required ? "Review configuration" : "Connect AIOMetadata", "integration-select",
           {kind: "secondary small", glyph: "plug", extra: 'data-key="aiometadata"'});
       }
+    }
+    if (!progress && !state.pending && state.catalog_check && state.catalog_check.status !== "verified" &&
+        !state.job?.message?.includes(state.catalog_check.message)) {
+      notice += '<p class="preview-error">' + icon("info", 16) + h(state.catalog_check.message) + '</p>';
     }
     if (state.pending) {
       return notice + '<p class="muted">' + (state.switch_pending ?

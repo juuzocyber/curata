@@ -27,6 +27,7 @@ from tracker.http import TrackerError
 from tracker.pmdb import API_KEY as PMDB_KEY
 
 from . import RELEASE, demo, questionnaire, templates
+from .catalog_access import CHECK_PREFIX
 from .draft import InputError, KEY, KINDS, SCHEMA, SETTINGS, choice, catalog_options, normalize, number, obj, setting, string
 from .integrations import Connections, ISOLATED_TRACKERS, KEY_TRACKERS, TRACKERS
 from .library import DiscoveryLibrary
@@ -115,6 +116,7 @@ class Dashboard:
             self.preview.selection_library = self.library
         self.publication = Publication(self.state, self.preview, self.homepage, approved=approved_target,
                                        origin=catalog_origin, clock=clock)
+        self.connections.catalog_access = self.publication.catalog_access
         self.demo_mode = demo_mode
         self.options = catalog_options() | {
             "templates": templates.LIBRARY, "group_templates": templates.GROUP_TEMPLATES,
@@ -793,9 +795,15 @@ class Dashboard:
             if user["first_owner"] != 1:
                 raise HttpError(403, "Only the owner can cancel SIMKL authorization.")
             return self.connections.cancel_simkl(profile, form.get("id"))
+        if path == "/api/integrations/aiometadata/test-catalog":
+            if user["first_owner"] != 1:
+                raise HttpError(403, "Only the workspace owner can test catalog access.")
+            return self.connections.test_catalog(profile)
         match = INTEGRATION_PATH.fullmatch(path)
         if match:
             name, action = match.groups()
+            if name == "aiometadata" and action == "connect" and user["first_owner"] != 1:
+                raise HttpError(403, "Only the workspace owner can validate AIOMetadata.")
             if name in ISOLATED_TRACKERS and user["first_owner"] != 1:
                 raise HttpError(403, f"Only the owner can connect {ISOLATED_TRACKERS[name]}.")
             if self.review is not None and name in TRACKERS:
@@ -946,7 +954,7 @@ def make_server(app, port, *, bind="127.0.0.1", catalog_only=False, admin_peers=
     require_code = bool(public or allowed or not ipaddress.ip_address(bind).is_loopback)
 
     def catalog_path(path):
-        return path == "/health" or path.startswith(("/s/", "/profiles/"))
+        return path == "/health" or path.startswith(("/s/", "/profiles/", CHECK_PREFIX))
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "Curata"

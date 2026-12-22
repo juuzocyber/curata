@@ -105,7 +105,12 @@
 }
 .aio-publishing h3 { display: flex; align-items: center; gap: 8px; color: var(--text); font-size: 16px; font-weight: 610; }
 .aio-publishing h3 svg { flex-shrink: 0; color: var(--secondary); }
+.integration-link small.blocked, .provider-line .status.blocked, .aio-publishing.blocked h3 svg {
+  color: var(--danger);
+}
+.aio-publishing.blocked { box-shadow: inset 3px 0 0 var(--danger); }
 .aio-publishing .aio-destination { font-size: 12px; }
+.catalog-help { margin: 14px 0; color: var(--secondary); line-height: 1.5; font-size: 13px; }
 .aio-publishing code { color: var(--text); font-size: inherit; }
 .aio-publishing .btn, .aio-credentials summary { min-height: 44px; }
 .aio-publishing > .btn { margin-top: 4px; }

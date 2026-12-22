@@ -11,7 +11,7 @@ For example, you can keep **Family Favorites** just as it is, refresh **Because 
 - **One owner per instance.** Keep the dashboard private. This beta builds from source on Linux with Docker Engine 28+ and Docker Compose v2 with `--wait`. Docker installs on AMD64 and ARM64 are still unverified.
 - **For new recommendations**, bring a [TMDB credential](https://developer.themoviedb.org/docs/authentication-application). You can explore the editor without one. A fresh installation has no shared catalog.
 - **For personalization**, optionally take the Taste Profile quiz or connect Trakt, MDBList, PublicMetaDB or SIMKL. Standard Discovery runs locally without an AI subscription.
-- **For publishing**, you need a separate AIOMetadata installation you control. Editing and previewing work without it.
+- **For publishing**, you need a separate AIOMetadata installation you control. With the default Docker network and AIOMetadata 4.1 or later, [allow the private host `curata` and test catalog access](deploy/README.md#allow-aiometadata-to-fetch-shelves). Editing and previewing work without AIOMetadata.
 
 ## First installation
 

@@ -18,6 +18,7 @@ from rotation.homepage_publish import HomepagePublisher
 from rotation.server import CATALOG, not_found, respond
 from rotation.store import Busy, RotationError, Row, validate_snapshot
 
+from .catalog_access import CHECK_PREFIX, CatalogAccess
 from .draft import InputError, art_url
 from .production_check import compare, save_snapshot
 from .preview import capacity_cost, decorate, discovery_source, fair_share
@@ -191,6 +192,7 @@ class Publication:
         self.store = store
         self.approved = approved
         self.origin = origin
+        self.catalog_access = CatalogAccess(lambda: self.origin)
         self._review_key = secrets.token_bytes(32)
 
     def _destination(self, profile):
@@ -251,6 +253,7 @@ class Publication:
             (switching and staged and staged["target"] == target and staged["previous_target"] == binding["target"]
              and staged["origin"] == self.origin.rstrip("/") + "/s") or (not switching and not changed)))
         result = {"enabled": direct, "direct_active": bool(direct and binding and binding["sync_enabled"]),
+                  "catalog_check": self.catalog_access.status(profile) if current else None,
                   "configuration_approved": approved, "configuration_hint": current[3][:12] if current else None,
                   "destination_hint": _destination_hint(current) if current else None,
                   "switch_required": changed, "switch_pending": switching, "can_reconcile": can_reconcile}
@@ -312,6 +315,8 @@ class Publication:
         return self.state.vault.open(profile, label, saved)
 
     def catalog_response(self, raw_path):
+        if raw_path.startswith(CHECK_PREFIX):
+            return self.catalog_access.response(raw_path)
         if raw_path == "/health":
             return respond(self.store, raw_path)
         match = LINK.fullmatch(raw_path)
@@ -349,6 +354,7 @@ class Publication:
                     raise InputError("Wait for the current publication before disconnecting AIOMetadata.")
                 self.store.disable_sync(profile)
                 self.state.set_integration(profile, "aiometadata", {}, remove=True)
+                self.catalog_access.clear(profile)
         except (Busy, RotationError) as error:
             raise InputError(str(error)) from None
 
@@ -423,6 +429,13 @@ class Publication:
             raise InputError("Resume automatic synchronization before changing the published homepage.")
         report(25, "Checking the AIOMetadata configuration")
         client = ConfigClient(credential["url"], credential["uuid"], credential["password"], timeout=12)
+        # A receiver update can change outbound policy after setup. Check before staging a
+        # link or a batch, but keep recovery of an existing, uncertain write independent.
+        check = None
+        if mode not in {"reconcile", "abandon"}:
+            check = self.catalog_access.check(profile, client)
+            if check["status"] == "blocked":
+                raise InputError("No change sent. " + check["message"])
         # Keep the same local binding when approval comes from a UUID or a previously verified fingerprint.
         target = _binding_target(self.approved, credential)
         legacy = binding and (binding["origin"] or "").endswith(f"/profiles/{profile}")
@@ -480,6 +493,8 @@ class Publication:
             except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
                 outcome["warning"] = "Published and verified. Check the post-publication backup before continuing."
                 print(f"Post-publication audit failed after commit ({type(exc).__name__}).", flush=True)
+            if check and check["status"] != "verified":
+                outcome["warning"] = (outcome.get("warning", "Configuration published.") + " " + check["message"])
         return outcome
 
     def prepare(self, profile, report, *, group=None, force=False):

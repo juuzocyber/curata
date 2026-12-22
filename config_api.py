@@ -8,7 +8,7 @@ import json
 import os
 import re
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 from uuid import UUID
 
@@ -98,6 +98,33 @@ class ConfigClient:
         if not isinstance(config, dict):
             raise ConfigError("Configuration load returned an invalid configuration object.")
         return config
+
+    def check_catalog(self, url: str, expected: dict) -> str:
+        """Use AIOMetadata's guarded addon fetch, without configuration credentials or redirects."""
+        query = urlencode({"url": url})
+        request = Request(f"{self._base_url}/api/proxy-manifest?{query}",
+                          headers={"Accept": "application/json", "Cache-Control": "no-store"})
+        try:
+            try:
+                response = self._opener.open(request, timeout=min(self._timeout, 6))
+            except HTTPError as error:
+                response = error
+            with response:
+                if response.code not in (200, 400):
+                    return "unverified"
+                raw = response.read(4097)
+                if len(raw) > 4096:
+                    return "unverified"
+                data = json.loads(raw)
+                if response.code == 200 and data == expected:
+                    return "verified"
+                if response.code == 400 and isinstance(data, dict):
+                    reason = data.get("error")
+                    if isinstance(reason, str) and "OUTBOUND_ALLOWED_PRIVATE_HOSTS" in reason:
+                        return "blocked"
+        except (URLError, OSError, HTTPException, ValueError, RecursionError):
+            pass
+        return "unverified"
 
     def update(self, config: dict, base_version: int) -> int:
         result = self._request("update", "PUT", {"config": config, "baseVersion": base_version})
